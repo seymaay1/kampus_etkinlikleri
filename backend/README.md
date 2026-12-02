@@ -1,6 +1,6 @@
 # Kampüs Etkinlikleri API
 
-Express ve Mongoose ile yazılmış REST API. Etkinlikler MongoDB Atlas'ta saklanır.
+Express ve Mongoose ile yazılmış REST API. Etkinlikler MongoDB Atlas'ta saklanır. Kayıt, giriş ve JWT ile yetkilendirme vardır.
 
 Öğrenci: Şeyma Ay · 2416501059
 
@@ -16,7 +16,7 @@ npm run dev
 
 macOS/Linux'ta `.env` oluşturmak için: `cp .env.example .env`
 
-API `http://localhost:3000` adresinde çalışır. `npm run seed` 6 örnek etkinliği veritabanına ekler (her çalışmada önce siler).
+API `http://localhost:3000` adresinde çalışır. `npm run seed` kullanıcıları ve etkinlikleri siler, bir seed kullanıcısı ve 6 örnek etkinlik ekler.
 
 ## Ortam değişkenleri
 
@@ -24,79 +24,79 @@ API `http://localhost:3000` adresinde çalışır. `npm run seed` 6 örnek etkin
 |---|---|
 | PORT | Sunucu portu (3000) |
 | MONGODB_URI | MongoDB bağlantı adresi (sonu `/kampus`) |
+| JWT_SECRET | Token imzalama anahtarı (uzun, rastgele). Yoksa sunucu açılmaz |
+| JWT_EXPIRES_IN | Token süresi (örn. `1h`) |
 
-`.env` GitHub'a gönderilmez. `.env.example` dosyasını `.env` olarak kopyalayıp `MONGODB_URI` değerini kendi veritabanınla doldur.
+`.env` GitHub'a gönderilmez. Secret üretmek için:
+
+```
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
 
 ## REST sözleşmesi
 
-| Method | Endpoint | Amaç | Başarılı | Hata | Durum |
+| Method | Endpoint | Amaç | Başarılı | Hata | Token |
 |---|---|---|---|---|---|
-| GET | /health | Sunucu ayakta mı | 200 | - | Çalışıyor |
-| GET | /events | Liste (`?search=git`, `?category=Atölye`) | 200 | - | Çalışıyor |
-| GET | /events/upcoming | Bugün ve sonrası, en yakın önce | 200 | - | Çalışıyor |
-| GET | /events/:id | Tek etkinlik | 200 | 404 | Çalışıyor |
-| POST | /events | Yeni etkinlik | 201 | 400 | Çalışıyor |
-| PATCH | /events/:id | Gönderilen alanları günceller | 200 | 400, 404 | Çalışıyor |
-| DELETE | /events/:id | Siler (gövde yok) | 204 | 404 | Çalışıyor |
+| GET | /health | Sunucu durumu | 200 | - | Hayır |
+| POST | /auth/register | Kayıt | 201 | 400, 409 | Hayır |
+| POST | /auth/login | Giriş, `{ token, user }` | 200 | 401 | Hayır |
+| GET | /auth/me | Token sahibi | 200 | 401 | Evet |
+| GET | /events | Liste (`?search=`, `?category=`) | 200 | - | Hayır |
+| GET | /events/upcoming | Bugün ve sonrası | 200 | - | Hayır |
+| GET | /events/:id | Tek etkinlik | 200 | 404 | Hayır |
+| POST | /events | Yeni etkinlik (owner token'dan) | 201 | 400, 401 | Evet |
+| PATCH | /events/:id | Günceller (yalnızca sahibi) | 200 | 400, 401, 403, 404 | Evet |
+| DELETE | /events/:id | Siler (yalnızca sahibi) | 204 | 401, 403, 404 | Evet |
 
-Tarih her yerde `GG-AA-YYYY` biçimindedir (örn. `15-10-2026`). Geçersiz ya da olmayan id her yerde 404 döner. `?search` başlıkta büyük/küçük harf fark etmeden arar.
+Korumalı isteklerde başlık: `Authorization: Bearer <token>`.
 
 ## Status code'lar
 
-- 200 tamam
-- 201 oluşturuldu
-- 204 içerik yok (gövde boş)
+- 200 tamam, 201 oluşturuldu, 204 içerik yok
 - 400 eksik veya yanlış veri
+- 401 token yok, bozuk, süresi dolmuş ya da giriş bilgisi hatalı
+- 403 geçerli token ama etkinlik başkasına ait
 - 404 bulunamadı
+- 409 e-posta zaten kayıtlı
 
-## Hata biçimi
+Hata biçimi: `{ "error": { "message": "..." } }`
 
-```json
-{ "error": { "message": "Event not found" } }
-```
+## Örnekler
 
-## POST /events gövdesi
-
-`title`, `category` ve `date` zorunludur.
+Kayıt:
 
 ```json
-{
-  "title": "Git Atölyesi",
-  "category": "Atölye",
-  "date": "01-12-2026",
-  "capacity": 30,
-  "time": "14:00",
-  "location": "Bilgisayar Laboratuvarı 1",
-  "description": "Git ve GitHub ile ilk adımlar."
-}
+{ "name": "Ayşe", "email": "ayse@ornek.com", "password": "gizli123" }
 ```
 
-Kategori: Seminer, Atölye, Söyleşi, Konser, Spor. Kayıtlarda `id` yerine MongoDB `_id` döner.
+Yanıt 201: `_id`, `name`, `email` (parola hash'i hiçbir yanıtta yoktur).
 
-## PATCH /events/:id
-
-Yalnızca gönderilen alanlar değişir. Boş gövde 400, `_id`, `createdAt`, `updatedAt` değiştirilemez (400).
+Giriş yanıtı:
 
 ```json
-{ "capacity": 55 }
+{ "token": "eyJ...", "user": { "_id": "...", "name": "Ayşe", "email": "ayse@ornek.com" } }
 ```
 
-## Postman koleksiyonu
+Etkinlik oluşturma (`owner` gönderilse bile yok sayılır, token sahibi atanır):
 
-- `requests/kampus-api.json`: Sprint 8'in 6 isteği
-- `requests/run-results.json`: Sprint 9 hazır koleksiyonunun sonucu (18 istek, 45 test, 0 hata)
+```json
+{ "title": "Git Atölyesi", "category": "Atölye", "date": "01-12-2026" }
+```
+
+Tarih `GG-AA-YYYY` biçimindedir. Kategori: Seminer, Atölye, Söyleşi, Konser, Spor. `owner` ve `_id` PATCH ile değiştirilemez.
 
 ## Klasör yapısı
 
 ```
 backend/
   src/
-    config/database.js          MongoDB bağlantısı
-    models/event-model.js       Event şeması
-    utils/date.js               GG-AA-YYYY dönüşümleri
-    controllers/event-controller.js
-    routes/event-routes.js
-    data/seed-events.js         Örnek veri
+    config/database.js
+    middleware/auth.js          JWT doğrulama
+    models/                     event-model.js, user-model.js
+    controllers/                event-controller.js, auth-controller.js
+    routes/                     event-routes.js, auth-routes.js
+    utils/date.js
+    data/seed-events.js
     seed.js  app.js  server.js
   requests/
   .env.example  .gitignore  package.json
