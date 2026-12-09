@@ -8,18 +8,20 @@ export const categories: Category[] = [
   "Spor",
 ];
 
+// API'den gelen etkinlik: _id ve owner var, tarih GG-AA-YYYY
 export interface CampusEvent {
-  id: string;
+  _id: string;
   title: string;
   category: Category;
-  date: string; // YYYY-AA-GG
-  time: string; // SS:DD
+  date: string; // GG-AA-YYYY
+  time: string;
   location: string;
   capacity: number;
   description: string;
+  owner: string;
 }
 
-// Form hep metin verir: capacity string, category boş olabilir, id yok
+// Form hep metin verir; tarih kutu biçiminde (YYYY-AA-GG)
 export interface EventFormData {
   title: string;
   category: Category | "";
@@ -31,3 +33,14 @@ export interface EventFormData {
 }
 
 export type EventFormErrors = Partial<Record<keyof EventFormData, string>>;
+
+// API'ye giden gövde (owner YOK, token'dan gelir)
+export interface EventPayload {
+  title: string;
+  category: Category;
+  date: string; // GG-AA-YYYY
+  time: string;
+  location: string;
+  capacity: number;
+  description: string;
+}
