@@ -10,6 +10,9 @@ try {
   if (!process.env.JWT_SECRET) {
     throw new Error("JWT_SECRET tanımlı değil");
   }
+  if (!process.env.CORS_ORIGIN) {
+    throw new Error("CORS_ORIGIN tanımlı değil");
+  }
   await connectDatabase();
   app.listen(PORT, () => {
     console.log(`API: http://localhost:${PORT}`);
