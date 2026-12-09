@@ -4,9 +4,10 @@ import { formatDate } from "../../utils/format-date";
 
 interface Props {
   event: CampusEvent;
+  canEdit: boolean;
 }
 
-function EventDetail({ event }: Props) {
+function EventDetail({ event, canEdit }: Props) {
   return (
     <article>
       <div className="detay">
@@ -44,9 +45,11 @@ function EventDetail({ event }: Props) {
         <Link className="buton" to="/events">
           ← Listeye dön
         </Link>
-        <Link className="buton" to={`/admin/${event.id}/edit`}>
-          Güncelle
-        </Link>
+        {canEdit && (
+          <Link className="buton" to={`/admin/${event._id}/edit`}>
+            Bu etkinliği güncelle
+          </Link>
+        )}
       </p>
     </article>
   );
