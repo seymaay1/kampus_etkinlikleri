@@ -252,3 +252,25 @@ figcaption { font-style: italic; font-size: 0.85rem; margin-top: 0.4rem; }
     font-weight: 700;
   }
 }
+/* Sprint 11 */
+.mesaj-hata {
+  background: #fff5f5;
+  border: 1px solid var(--renk-hata);
+  color: #8e1b1b;
+}
+nav .nav-sag {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--bosluk-s);
+  color: #fff;
+}
+nav .nav-sag button {
+  background: transparent;
+  border: 1px solid #fff;
+  padding: 0.25rem 0.8rem;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

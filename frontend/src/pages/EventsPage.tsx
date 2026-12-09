@@ -1,17 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import DataState from "../components/ui/DataState";
 import EventFilter from "../components/events/EventFilter";
 import EventList from "../components/events/EventList";
 import { useEvents } from "../context/EventsContext";
+import { categories } from "../types/campus-event";
 import type { Category } from "../types/campus-event";
-import { filterByCategory, searchEvents } from "../utils/filter-events";
 
 function EventsPage() {
-  const { events } = useEvents();
+  const { events, loading, error, loadEvents } = useEvents();
   const [searchText, setSearchText] = useState("");
   const [category, setCategory] = useState<Category | "">("");
 
-  const categories = [...new Set(events.map((e) => e.category))];
-  const filtered = filterByCategory(searchEvents(events, searchText), category);
+  useEffect(() => {
+    void loadEvents({
+      search: searchText.trim() || undefined,
+      category: category || undefined,
+    });
+  }, [searchText, category, loadEvents]);
 
   return (
     <>
@@ -23,10 +28,21 @@ function EventsPage() {
         onCategoryChange={setCategory}
         categories={categories}
       />
-      <p className="sonuc" aria-live="polite">
-        {filtered.length} etkinlik listeleniyor.
-      </p>
-      <EventList events={filtered} />
+      <DataState
+        loading={loading}
+        error={error}
+        empty={events.length === 0}
+        emptyText={
+          searchText || category
+            ? "Aramanıza uygun etkinlik bulunamadı."
+            : "Henüz etkinlik yok."
+        }
+      >
+        <p className="sonuc" aria-live="polite">
+          {events.length} etkinlik listeleniyor.
+        </p>
+        <EventList events={events} />
+      </DataState>
     </>
   );
 }
