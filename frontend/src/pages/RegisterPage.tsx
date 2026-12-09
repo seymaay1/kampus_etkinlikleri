@@ -1,6 +1,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { register } from "../api/auth-service";
+import { getStatus } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 
 interface RegisterErrors {
   name?: string;
@@ -10,29 +13,49 @@ interface RegisterErrors {
 }
 
 function RegisterPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [errors, setErrors] = useState<RegisterErrors>({});
-  const [sent, setSent] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting) return;
     const found: RegisterErrors = {};
     if (name.trim().length < 3) found.name = "Ad soyad en az 3 karakter olmalı.";
     if (!email.includes("@")) found.email = "Geçerli bir e-posta girin.";
     if (password.length < 6) found.password = "Şifre en az 6 karakter olmalı.";
     if (password2 !== password) found.password2 = "Şifreler aynı değil.";
     setErrors(found);
-    setSent(Object.keys(found).length === 0);
+    setFormError("");
+    if (Object.keys(found).length > 0) return;
+
+    setSubmitting(true);
+    try {
+      await register({ name: name.trim(), email, password });
+      await login(email, password); // kayıttan sonra aynı bilgilerle giriş
+      navigate("/admin");
+    } catch (err) {
+      const status = getStatus(err);
+      if (status === undefined) setFormError("Sunucuya ulaşılamadı.");
+      else if (status === 409) setFormError("Bu e-posta zaten kayıtlı.");
+      else setFormError("Kayıt yapılamadı.");
+      setSubmitting(false);
+    }
   }
 
   return (
     <>
       <h2 className="bolum-baslik">Kayıt Ol</h2>
-      {sent && (
-        <p className="mesaj mesaj-basari">Gerçek kayıt Sprint 10'da.</p>
+      {formError && (
+        <p className="mesaj mesaj-hata" role="alert">
+          {formError}
+        </p>
       )}
       <form onSubmit={handleSubmit} noValidate>
         <div className="alan">
@@ -78,7 +101,9 @@ function RegisterPage() {
           />
           <span className="hata-metni">{errors.password2}</span>
         </div>
-        <button type="submit">Kayıt ol</button>
+        <button type="submit" disabled={submitting}>
+          {submitting ? "Kayıt yapılıyor…" : "Kayıt ol"}
+        </button>
       </form>
       <p className="auth-linkler">
         <Link to="/login">Zaten hesabın var mı? Giriş yap</Link>
