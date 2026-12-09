@@ -1,6 +1,6 @@
 # Kampüs Etkinlikleri
 
-Kampüsteki seminer, atölye, söyleşi, konser ve spor etkinliklerini listeleyen; etkinlik ekleme, güncelleme ve silme işlemlerinin yapılabildiği React uygulaması ve bu uygulamaya veri sağlayacak Express REST API.
+Kampüs etkinliklerini listeleyen, kullanıcıların kayıt olup giriş yaparak kendi etkinliklerini ekleyip düzenleyip silebildiği full-stack uygulama: React arayüzü ve Express + MongoDB REST API.
 
 **Canlı adres (frontend):** https://seymaay-frontend.vercel.app
 
@@ -10,32 +10,47 @@ Kampüsteki seminer, atölye, söyleşi, konser ve spor etkinliklerini listeleye
 
 ```
 kampus_etkinlik/
-  frontend/   React + TypeScript + Vite (Sprint 6)
-  backend/    Node + Express REST API (Sprint 7)
+  frontend/   React + TypeScript + Vite (Axios ile API'ye bağlı)
+  backend/    Node + Express + Mongoose + JWT
   sprint1/ ... sprint4/   Eski HTML/CSS/JS sürümleri
 ```
 
-## Frontend (Sprint 6)
+## Çalıştırma
 
-### Kurulum
+İki ayrı sunucu gerekir, ikisi de açık olmalı.
+
+**Backend** (`http://localhost:3000`):
 
 ```
-git clone https://github.com/seymaay1/kampus_etkinlikleri.git
-cd kampus_etkinlikleri/frontend
+cd backend
 npm install
+Copy-Item .env.example .env     # sonra .env içini doldur
+npm run seed
 npm run dev
 ```
 
-<<<<<<< HEAD
-Uygulama `http://localhost:5173` adresinde açılır. Yayın için derleme: `npm run build`.
+`.env` içinde: `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGIN` (örn. `http://localhost:5173`).
 
-### Kullanılan teknolojiler
+**Frontend** (`http://localhost:5173`):
 
-- React + TypeScript (Vite)
-- React Router (`react-router-dom`)
-- Context API (`EventsContext`)
+```
+cd frontend
+npm install
+Copy-Item .env.example .env     # VITE_API_BASE_URL=http://localhost:3000
+npm run dev
+```
 
-### Route listesi
+`.env` dosyaları GitHub'a gönderilmez, örnekleri `.env.example` dosyalarındadır.
+
+## Özellikler
+
+- Liste, detay, arama ve kategori filtresi API'den gelir; ana sayfa yaklaşan etkinlikleri `/events/upcoming`'den alır
+- Kayıt, giriş, JWT ile oturum (sayfa yenilenince korunur), çıkış
+- Giriş yapan kullanıcı etkinlik ekler; yalnızca sahibi düzenler ve siler (Düzenle/Sil düğmeleri başkasına görünmez, asıl kontrol backend'de)
+- Yükleniyor, hata ve boş liste durumları
+- CORS yalnızca `CORS_ORIGIN` adresine izin verir
+
+## Route listesi (frontend)
 
 | Adres | Sayfa |
 |---|---|
@@ -45,47 +60,11 @@ Uygulama `http://localhost:5173` adresinde açılır. Yayın için derleme: `npm
 | `/login` | LoginPage |
 | `/register` | RegisterPage |
 | `/forgot-password` | ForgotPasswordPage |
-| `/admin` | AdminPage |
-| `/admin/new` | AddEventPage |
-| `/admin/:id/edit` | EditEventPage |
+| `/admin` | AdminPage (giriş gerekir) |
+| `/admin/new` | AddEventPage (giriş gerekir) |
+| `/admin/:id/edit` | EditEventPage (giriş gerekir) |
 | `*` | NotFoundPage |
 
-### Özellikler
+## API
 
-- Etkinlik listesi, arama ve kategori filtresi
-- Etkinlik detay sayfası
-- Yönetim sayfasında etkinlik ekleme, güncelleme ve silme (silmeden önce onay)
-- Değişiklikler Context ile tüm sayfalara yansır
-- Etkinlik, giriş, kayıt ve şifremi unuttum formlarında doğrulama
-- Masaüstünde tablo, telefonda kart görünümü
-
-## Backend (Sprint 7)
-
-`backend/` klasöründe Express ile yazılmış REST API var. Veriler şimdilik bellekte tutulur. Çalıştırma komutları, PORT değişkeni ve REST sözleşmesi için `backend/README.md` dosyasına bakın.
-
-```
-cd backend
-npm install
-Copy-Item .env.example .env
-npm run dev
-```
-
-API `http://localhost:3000` adresinde çalışır.
-
-| Method | Endpoint | Açıklama |
-|---|---|---|
-| GET | `/health` | Sunucu durumu |
-| GET | `/events` | Etkinlik listesi (`?category=` ile filtre) |
-| GET | `/events/:id` | Tek etkinlik (yoksa 404) |
-| POST | `/events` | Yeni etkinlik (eksik veri 400, başarılı 201) |
-
-Postman koleksiyonu: `backend/requests/kampus-api.json`
-
-## Notlar
-
-- Frontend verileri henüz backend'e bağlı değildir (Sprint 11'de bağlanacak); sayfa yenilenince başlangıç verisine dönülür.
-- Giriş, kayıt ve şifremi unuttum sayfaları şimdilik sadece arayüzdür.
-- `.env` dosyası GitHub'a gönderilmez, örnek için `backend/.env.example` kullanılır.
-=======
-Sprint 1-4 klasörlerinde eski HTML/CSS/JS sürümleri durur.
->>>>>>> d34567cff40ba7339c7b2339cac6636007b2d8cc
+Ayrıntılı REST sözleşmesi için `backend/README.md` dosyasına bakın. Postman koleksiyonları `backend/requests/` klasöründedir.

@@ -1,6 +1,6 @@
 # Kampüs Etkinlikleri API
 
-Express ve Mongoose ile yazılmış REST API. Etkinlikler MongoDB Atlas'ta saklanır. Kayıt, giriş ve JWT ile yetkilendirme vardır.
+Express ve Mongoose ile yazılmış REST API. Etkinlikler MongoDB Atlas'ta saklanır. Kayıt, giriş ve JWT ile yetkilendirme vardır. Frontend (React) bu API'ye Axios ile bağlanır.
 
 Öğrenci: Şeyma Ay · 2416501059
 
@@ -16,7 +16,7 @@ npm run dev
 
 macOS/Linux'ta `.env` oluşturmak için: `cp .env.example .env`
 
-API `http://localhost:3000` adresinde çalışır. `npm run seed` kullanıcıları ve etkinlikleri siler, bir seed kullanıcısı ve 6 örnek etkinlik ekler.
+API `http://localhost:3000` adresinde çalışır. `npm run seed` kullanıcıları ve etkinlikleri siler, bir seed kullanıcısı ve 6 örnek etkinlik ekler. Frontend ile birlikte kullanırken ikisi de açık olmalıdır.
 
 ## Ortam değişkenleri
 
@@ -26,6 +26,7 @@ API `http://localhost:3000` adresinde çalışır. `npm run seed` kullanıcılar
 | MONGODB_URI | MongoDB bağlantı adresi (sonu `/kampus`) |
 | JWT_SECRET | Token imzalama anahtarı (uzun, rastgele). Yoksa sunucu açılmaz |
 | JWT_EXPIRES_IN | Token süresi (örn. `1h`) |
+| CORS_ORIGIN | İzin verilen frontend adresi (örn. `http://localhost:5173`, sonunda `/` yok). Yoksa sunucu açılmaz |
 
 `.env` GitHub'a gönderilmez. Secret üretmek için:
 
@@ -83,7 +84,11 @@ Etkinlik oluşturma (`owner` gönderilse bile yok sayılır, token sahibi atanı
 { "title": "Git Atölyesi", "category": "Atölye", "date": "01-12-2026" }
 ```
 
-Tarih `GG-AA-YYYY` biçimindedir. Kategori: Seminer, Atölye, Söyleşi, Konser, Spor. `owner` ve `_id` PATCH ile değiştirilemez.
+Tarih `GG-AA-YYYY` biçimindedir. Kategori: Seminer, Atölye, Söyleşi, Konser, Spor. `owner` ve `_id` PATCH ile değiştirilemez. Kayıtlarda `id` yerine MongoDB `_id` döner.
+
+## CORS
+
+API yalnızca `CORS_ORIGIN` adresinden gelen tarayıcı isteklerine izin verir.
 
 ## Klasör yapısı
 
@@ -98,6 +103,6 @@ backend/
     utils/date.js
     data/seed-events.js
     seed.js  app.js  server.js
-  requests/
+  requests/                     Postman koleksiyonları
   .env.example  .gitignore  package.json
 ```
